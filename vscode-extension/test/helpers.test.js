@@ -510,3 +510,56 @@ test("detectShellType treats a WSL terminal profile as a POSIX shell", () => {
   assert.equal(detectShellType("PowerShell", "win32"), "powershell");
   assert.equal(detectShellType("Command Prompt", "win32"), "cmd");
 });
+
+test("quoteCommand quotes only the script path in an interpreter command with a spaced path", () => {
+  // The form package.json suggests for hukix.command (an interpreter
+  // plus a full path to hukix.py) broke when the path contained a
+  // space -- a Windows user name, say: the line reached the shell
+  // raw, so python was handed "C:\Users\John" as the script. Only
+  // the script path is quoted; the interpreter and any trailing
+  // arguments stay as written.
+  assert.equal(
+    quoteCommand("python /home/my projects/hukix.py --plan", "linux", "posix"),
+    "python '/home/my projects/hukix.py' --plan"
+  );
+  assert.equal(
+    quoteCommand("python C:\\Users\\John Doe\\hukix\\hukix.py", "win32", "powershell"),
+    "python 'C:\\Users\\John Doe\\hukix\\hukix.py'"
+  );
+  assert.equal(
+    quoteCommand("python C:\\Users\\John Doe\\hukix\\hukix.py", "win32", "cmd"),
+    'python "C:\\Users\\John Doe\\hukix\\hukix.py"'
+  );
+  // Plain interpreter flags before the script stay bare, and an
+  // interpreter in front of a spaced executable is not quoted
+  // whole as one program name.
+  assert.equal(
+    quoteCommand("python -u /home/my projects/hukix.py", "linux", "posix"),
+    "python -u '/home/my projects/hukix.py'"
+  );
+  assert.equal(
+    quoteCommand("wine /opt/my tools/hukix.exe --plan", "linux", "posix"),
+    "wine '/opt/my tools/hukix.exe' --plan"
+  );
+  // Unspaced script paths and non-path arguments are unchanged.
+  assert.equal(quoteCommand("python hukix.py", "linux", "posix"), "python hukix.py");
+  assert.equal(
+    quoteCommand("python3 /home/user/hukix/hukix.py", "linux", "posix"),
+    "python3 /home/user/hukix/hukix.py"
+  );
+  assert.equal(
+    quoteCommand("python -u hukix.py", "linux", "posix"),
+    "python -u hukix.py"
+  );
+  assert.equal(quoteCommand("hukix build app.py", "linux", "posix"), "hukix build app.py");
+  assert.equal(
+    buildLaunchCommand(
+      "python /home/my projects/hukix.py",
+      config(),
+      ["--review"],
+      "linux",
+      "posix"
+    ),
+    "python '/home/my projects/hukix.py' --review"
+  );
+});

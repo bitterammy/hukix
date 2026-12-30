@@ -114,6 +114,41 @@ function quoteCommand(command, platform = process.platform, shellType) {
     if (!/\s/.test(value)) return value;
     const tokens = value.split(/\s+/);
     const firstToken = tokens[0];
+    // An interpreter plus a spaced script path ("python /home/my
+    // projects/hukix.py", "python C:\\Users\\John Doe\\hukix.py" --
+    // the form package.json suggests for hukix.command, with a
+    // space in the user name): quote only the script path, or the
+    // shell splits it and python looks for "/home/my". The script
+    // is the first extension-bearing token after the interpreter
+    // and any plain flags; it counts as spaced only when a path
+    // fragment (one containing a slash) precedes it, so "python
+    // hukix.py", "python -u hukix.py" and "hukix build app.py"
+    // stay untouched. A plain interpreter name is required: a
+    // spaced interpreter path is the ambiguous case below. This
+    // also keeps "wine /opt/my tools/hukix.exe --plan" from being
+    // quoted whole as one program name by the executable check.
+    if (!firstToken.includes("/") && !firstToken.includes("\\")) {
+      let start = 1;
+      while (start < tokens.length && /^--?[A-Za-z]/.test(tokens[start])) {
+        start++;
+      }
+      const script = tokens.findIndex(
+        (token, i) =>
+          i >= start && /\.(py|pyw|js|mjs|cjs|exe|bat|cmd|ps1)$/i.test(token)
+      );
+      if (
+        script > start &&
+        (tokens[start].includes("/") || tokens[start].includes("\\"))
+      ) {
+        const path = tokens.slice(start, script + 1).join(" ");
+        const head = tokens.slice(0, start).join(" ");
+        const rest = tokens.slice(script + 1).join(" ");
+        return (
+          head + " " + shellQuote(path, platform, shell) +
+          (rest ? " " + rest : "")
+        );
+      }
+    }
     const looksLikePath =
       firstToken.includes("/") ||
       firstToken.includes("\\") ||
