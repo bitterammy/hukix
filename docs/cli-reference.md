@@ -576,7 +576,8 @@ API keys are also listed per provider in docs/providers.md.
 | `NEXVORA_EMBEDDING_BASE_URL` | — | Legacy name for the semantic-search embedding endpoint, still honoured. |
 | `NEXVORA_EMBEDDING_API_KEY` | — | Legacy name for the semantic-search embedding API key, still honoured. |
 | `NEXVORA_EMBEDDING_MODEL` | — | Legacy name for the semantic-search embedding model, still honoured. |
-| `NEXVORA_USAGE_LIMIT_WAIT_SECONDS` | — | Legacy name for the usage-limit watchdog wait override, still honoured. |
+| `HUKIX_USAGE_LIMIT_WAIT_SECONDS` | `60` | Fallback wait (seconds) between usage-limit watchdog retries when the provider sends no `Retry-After` (see Usage-limit watchdog below); a non-numeric value falls back to 60. |
+| `NEXVORA_USAGE_LIMIT_WAIT_SECONDS` | — | Legacy name for `HUKIX_USAGE_LIMIT_WAIT_SECONDS`, still honoured. |
 | `CI` | unset | When set, a run never prompts for folder trust: an unremembered folder runs untrusted, built-in tools only (see Folder trust below). |
 | `LOOPHALT_SCANNER` | auto-detected | Path to `loophalt.py`; the `--scanner` flag overrides it. |
 | `SHELL` | `/bin/sh` | Interactive shell started by `shell_session` when no command is given. |
