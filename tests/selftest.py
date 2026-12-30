@@ -2353,6 +2353,16 @@ class TestBackgroundShell(unittest.TestCase):
             time.sleep(0.05)
         self.fail("task %s did not finish in %.1fs" % (task_id, timeout))
 
+    def test_task_id_must_be_a_string(self):
+        # An unhashable task_id (list/dict from a malformed tool call)
+        # crashed dict.get with a raw TypeError instead of the usual
+        # clean "no background task" ToolError.
+        for bad in (["bg-1"], {"id": "bg-1"}, 123, None):
+            with self.assertRaises(la.ToolError):
+                la.tool_task_output(self.ctx, bad)
+            with self.assertRaises(la.ToolError):
+                la.tool_task_stop(self.ctx, bad)
+
     def test_background_short_lived_command(self):
         out = self._start("print('hello-bg')")
         self.assertIn("started background task bg-1", out)
@@ -5080,6 +5090,14 @@ class TestV03Features(unittest.TestCase):
     def tearDown(self):
         import shutil as _sh
         _sh.rmtree(self.tmp, ignore_errors=True)
+
+    def test_scaffold_template_must_be_a_string(self):
+        # An unhashable template crashed `template not in TEMPLATES`
+        # with a raw TypeError instead of the unknown-template error.
+        out = la.run_tool(self.ctx, "scaffold_project",
+                          {"template": ["html"], "name": "My Bakery"})
+        self.assertIn("unknown template", out)
+        self.assertFalse((Path(self.tmp) / "my-bakery").exists())
 
     def test_scaffold_html(self):
         out = la.run_tool(self.ctx, "scaffold_project", {"template": "html", "name": "My Bakery"})
@@ -9821,6 +9839,16 @@ class TestSkills(unittest.TestCase):
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_use_skill_name_must_be_a_string(self):
+        # An unhashable name crashed skills.get with a raw TypeError
+        # instead of the usual "no skill named" error listing.
+        ctx = la.Context(self.tmp, auto_yes=True, scanner=None)
+        ctx.skills = la.load_skills(self.tmp)
+        for bad in (["seo-audit"], {"name": "seo-audit"}, 123, None):
+            out = la.tool_use_skill(ctx, bad)
+            self.assertIn("no skill named", out)
+            self.assertIn("seo-audit", out)
 
     def test_load_both_layouts(self):
         skills = la.load_skills(self.tmp)

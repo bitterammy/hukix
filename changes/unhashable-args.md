@@ -1,0 +1,1 @@
+- `task_output`/`task_stop`, `use_skill` and `scaffold_project` now refuse non-string (including unhashable list/dict) `task_id`, skill name and template arguments with their usual clean errors instead of leaking a raw `TypeError: unhashable type` from the dict/set lookup. Selftest coverage added for all three.
