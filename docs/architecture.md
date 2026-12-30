@@ -95,7 +95,8 @@ flowchart TD
    context budget (trimming stale tool output, then compacting via
    `_compact_context()`), and stops with one structured stop reason
    (`completed`, `step_cap`, `provider_error`, `interrupted`,
-   `malformed_call`, `budget_cap`, `token_limit`).
+   `malformed_call`, `budget_cap`, `token_limit`, `loop_detected`,
+   `usage_limit`).
 4. **Dispatch.** Every tool call goes through `run_tool()`, the
    single enforcement point. It checks, in order: named sub-agent
    tool restrictions, the per-run tool policy
