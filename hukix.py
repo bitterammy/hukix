@@ -12745,7 +12745,7 @@ def _scaffold_run_fence(is_windows=None):
 
 
 def tool_scaffold_project(ctx, template, name, directory=None):
-    if template not in TEMPLATES:
+    if not isinstance(template, str) or template not in TEMPLATES:
         raise ToolError("unknown template %r — available: %s"
                         % (template, ", ".join(sorted(TEMPLATES))))
     if not isinstance(name, str) or not name.strip():
@@ -15067,6 +15067,8 @@ def _bg_read_output(task):
 
 
 def _bg_get(ctx, task_id):
+    if not isinstance(task_id, str):
+        raise ToolError("task_id must be a string, got %r" % (task_id,))
     task = ctx.background_tasks.get(task_id)
     if task is None:
         raise ToolError("no background task %r" % (task_id,))
@@ -17951,6 +17953,9 @@ def tool_make_video(ctx, script_file, out):
 
 def tool_use_skill(ctx, name):
     skills = getattr(ctx, "skills", None) or {}
+    if not isinstance(name, str):
+        known = ", ".join(sorted(skills)) or "(none)"
+        return "error: no skill named %r — available: %s" % (name, known)
     skill = skills.get(name)
     if skill is None:
         known = ", ".join(sorted(skills)) or "(none)"
