@@ -1281,6 +1281,34 @@ class ToolTest(unittest.TestCase):
         self.assertIn("c2 --> c0", out)      # web -> lib (types.d.ts)
         self.assertIn("c2 --> c1", out)      # web -> types (index.d.ts)
 
+    def test_repo_diagram_js_imports_with_comments_before_specifier(self):
+        # A comment may sit where whitespace may, most commonly a
+        # webpack magic comment in a dynamic import
+        # (``import(/* webpackChunkName: "a" */ "../a/mod.js")``);
+        # the scan only allowed whitespace before the specifier, so
+        # the magic-comment, ``from /* c */`` and ``require(/* c */``
+        # edges were all dropped.
+        la.run_tool(self.ctx, "write_file",
+                    {"path": "web/index.js",
+                     "content":
+                         "const a = import(/* webpackChunkName: \"a\" */"
+                         " '../a/mod.js');\n"
+                         "import b from /* comment */ '../b/mod.js';\n"
+                         "const c = require(/* comment */ '../c/mod.js');\n"
+                         "import // comment\n"
+                         "  '../d/mod.js';\n"})
+        for d in "abcd":
+            la.run_tool(self.ctx, "write_file",
+                        {"path": "%s/mod.js" % d,
+                         "content": "export const v = 1;\n"})
+        out = la.run_tool(self.ctx, "repo_diagram", {})
+        self.assertIn("5 components, 4 import edges", out)
+        # Sorted component keys: a/=c0, b/=c1, c/=c2, d/=c3, web/=c4.
+        self.assertIn("c4 --> c0", out)      # web -> a (magic comment)
+        self.assertIn("c4 --> c1", out)      # web -> b (from /* c */)
+        self.assertIn("c4 --> c2", out)      # web -> c (require(/* c */)
+        self.assertIn("c4 --> c3", out)      # web -> d (line comment)
+
     def test_repo_digest_remote_public_url_is_https_github_only(self):
         # A model-supplied file:// (or http, ssh, ext::, lookalike
         # host) URL must never digest a repo outside the project
