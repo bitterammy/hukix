@@ -14708,6 +14708,19 @@ class TestFetchRawSSRF(unittest.TestCase):
         self.server.server_close()
         self.tmp.cleanup()
 
+    def test_non_string_url_refused_cleanly(self):
+        # A non-string url crashed re.match/urllib with a raw TypeError
+        # (read_url, site_info) or AttributeError (repo_digest url)
+        # instead of a clean ToolError.
+        for bad in (123, ["https://example.com"], {"url": "x"}):
+            with self.assertRaises(la.ToolError):
+                la.tool_read_url(self.ctx, bad)
+            with self.assertRaises(la.ToolError):
+                la.tool_site_info(self.ctx, bad)
+            with self.assertRaises(la.ToolError):
+                la.tool_repo_digest(self.ctx, url=bad)
+        self.assertEqual(self.hits, [])
+
     def test_loopback_url_refused_without_fetching(self):
         out = la.run_tool(self.ctx, "read_url",
                           {"url": "http://127.0.0.1:%d/internal.txt" % self.port})
@@ -18691,6 +18704,13 @@ class TestWebSearch(unittest.TestCase):
         self.assertIn("web_search", la.TOOL_FUNCS)
         names = [t["name"] for t in la.TOOL_SPECS]
         self.assertIn("web_search", names)
+
+    def test_non_string_query_rejected(self):
+        # A non-string query crashed on .strip() with a raw
+        # AttributeError instead of a clean ToolError.
+        for bad in (123, ["nexvora"], {"q": "nexvora"}, None):
+            with self.assertRaises(la.ToolError):
+                la.tool_web_search(None, bad)
 
     def test_empty_query_rejected(self):
         with self.assertRaises(la.ToolError):

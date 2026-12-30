@@ -1,0 +1,1 @@
+- `read_url`/`site_info` (via `_fetch_raw`), `web_search` and `repo_digest` now refuse non-string `url`/`query` arguments with a clean `ToolError` instead of leaking raw `TypeError`/`AttributeError` from `re.match`, `.strip()` or the remote-digest URL parser. Selftest coverage added.

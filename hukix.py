@@ -6826,6 +6826,8 @@ def tool_repo_digest(ctx, path=".", pattern=None, max_chars=None, url=None):
     files listed instead of truncating mid-file silently.
     """
     if url:
+        if not isinstance(url, str):
+            raise ToolError("repo_digest url must be a string")
         if path not in (None, "", ".", "./"):
             raise ToolError("pass path or url, not both")
         return _digest_remote(ctx, url, pattern, max_chars)
@@ -12947,8 +12949,8 @@ def _fetch_raw(url, limit=FETCH_RAW_LIMIT):
     the data is partial rather than silently dropping whatever lay
     past the cut.
     """
-    if not re.match(r"^https?://", url or ""):
-        raise ToolError("only http(s) URLs can be read: %r" % url)
+    if not isinstance(url, str) or not re.match(r"^https?://", url):
+        raise ToolError("only http(s) URLs can be read: %r" % (url,))
     _check_public_url(url)
     req = urllib.request.Request(url, headers={
         "User-Agent": "Mozilla/5.0 (compatible; Hukix/%s; +https://github.com/loophalt/hukix)" % VERSION,
@@ -13182,7 +13184,9 @@ def tool_web_search(ctx, query, limit=8):
     says which backend served the results.
     """
     _require_network(ctx, "web_search")
-    query = (query or "").strip()
+    if not isinstance(query, str):
+        raise ToolError("web_search query must be a string")
+    query = query.strip()
     if not query:
         raise ToolError("web_search needs a non-empty query")
     try:
