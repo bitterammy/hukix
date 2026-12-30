@@ -1,0 +1,1 @@
+- Docs: list `loop_detected` and `usage_limit` among the structured stop reasons in docs/architecture.md (STOP_REASONS has nine; the page named seven).
