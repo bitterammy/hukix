@@ -39,9 +39,16 @@ _SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv",
 # ``require.resolve("y")`` names the same fixed file without loading
 # it, so it is an import edge too; requiring the parenthesis right
 # after ``require`` dropped every such edge.
+# A comment may sit where whitespace may: webpack magic comments
+# (``import(/* webpackChunkName: "x" */ "./y.js")``) are the common
+# case, and ``from /* c */ "./y"`` / ``require(/* c */ "./y")`` are
+# equally valid, so a separator that only allowed whitespace dropped
+# every such import edge.
+_JS_SEP = r"(?:\s|/\*[\s\S]*?\*/|//[^\n]*(?:\n|$))*"
 _JS_IMPORT_RE = re.compile(
-    r"(?:from\s*|import\s*)['\"]([^'\"]+)['\"]"
-    r"|(?:import\s*\(\s*|require\s*(?:\.\s*resolve)?\s*\(\s*)"
+    r"(?:from" + _JS_SEP + r"|import" + _JS_SEP + r")['\"]([^'\"]+)['\"]"
+    r"|(?:import" + _JS_SEP + r"\(" + _JS_SEP
+    + r"|require\s*(?:\.\s*resolve)?" + _JS_SEP + r"\(" + _JS_SEP + r")"
     r"(?:['\"]([^'\"]+)['\"]|`((?:[^`$]|\$(?!\{))+)`)")
 # ".d.ts" last: an extensionless specifier ("../lib/types", or a
 # directory's index) may name only a declaration file
