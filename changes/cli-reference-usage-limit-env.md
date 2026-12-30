@@ -1,0 +1,1 @@
+- Docs: document `HUKIX_USAGE_LIMIT_WAIT_SECONDS` in the cli-reference environment-variable table (only its legacy `NEXVORA_*` name was listed).
