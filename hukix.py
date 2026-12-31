@@ -9898,7 +9898,7 @@ def tool_repo_wiki(ctx, action="build", question=None, path="."):
                     % (cached_head[:12], head[:12]))
         return "no wiki index cached yet — run repo_wiki build"
     if action == "ask":
-        if not question:
+        if not isinstance(question, str) or not question:
             raise ToolError("ask needs a question")
         index, _ = _wiki_load_index(base)
         return _wiki_answer(index, question)

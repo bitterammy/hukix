@@ -1915,6 +1915,14 @@ class TestRepoWiki(unittest.TestCase):
         self.assertIn("is current",
                       la.run_tool(self.ctx, "repo_wiki", {"action": "status"}))
 
+    def test_ask_refuses_non_string_question(self):
+        # A non-string question used to leak a raw AttributeError from
+        # question.lower() in _wiki_answer instead of a clean ToolError.
+        for bad in (123, ["where is run_task"], {"q": "where"}):
+            out = la.run_tool(self.ctx, "repo_wiki",
+                              {"action": "ask", "question": bad})
+            self.assertIn("ask needs a question", out)
+
 
 class TestKnowledgeDebt(unittest.TestCase):
     """knowledge_debt (issue #373): measures unexplained public code."""
