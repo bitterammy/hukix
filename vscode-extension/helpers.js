@@ -129,7 +129,15 @@ function quoteCommand(command, platform = process.platform, shellType) {
     // quoted whole as one program name by the executable check.
     if (!firstToken.includes("/") && !firstToken.includes("\\")) {
       let start = 1;
-      while (start < tokens.length && /^--?[A-Za-z]/.test(tokens[start])) {
+      // A flag may also be a bare version selector: the Windows py
+      // launcher takes "py -3" / "py -3.11" before the script, and
+      // requiring a letter after the dash left the spaced script
+      // path after it unquoted, so the shell split the path and py
+      // was handed its first fragment as the script.
+      while (
+        start < tokens.length &&
+        /^(?:--?[A-Za-z]|-\d+(?:\.\d+)*(?:-\d+)?$)/.test(tokens[start])
+      ) {
         start++;
       }
       const script = tokens.findIndex(
@@ -169,7 +177,8 @@ function quoteCommand(command, platform = process.platform, shellType) {
     );
     if (split < 0) {
       const flag = tokens.findIndex(
-        (token, i) => i > 0 && /^--?[A-Za-z]/.test(token)
+        (token, i) =>
+          i > 0 && /^(?:--?[A-Za-z]|-\d+(?:\.\d+)*(?:-\d+)?$)/.test(token)
       );
       if (flag > 0) split = flag - 1;
     }
