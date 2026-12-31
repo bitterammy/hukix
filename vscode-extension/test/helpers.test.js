@@ -563,3 +563,48 @@ test("quoteCommand quotes only the script path in an interpreter command with a 
     "python '/home/my projects/hukix.py' --review"
   );
 });
+
+test("quoteCommand quotes a spaced script path after a py launcher version flag", () => {
+  // The Windows py launcher selects a version with a bare numeric
+  // flag ("py -3", "py -3.11") before the script. The flag skip
+  // required a letter after the dash, so the spaced script path
+  // after a version flag reached the shell raw and was split at
+  // the space in the user name.
+  assert.equal(
+    quoteCommand("py -3 C:\\Users\\John Doe\\hukix\\hukix.py", "win32", "powershell"),
+    "py -3 'C:\\Users\\John Doe\\hukix\\hukix.py'"
+  );
+  assert.equal(
+    quoteCommand("py -3.11 C:\\Users\\John Doe\\hukix\\hukix.py --plan", "win32", "cmd"),
+    'py -3.11 "C:\\Users\\John Doe\\hukix\\hukix.py" --plan'
+  );
+  assert.equal(
+    quoteCommand("py -3.11-64 /home/my projects/hukix.py", "linux", "posix"),
+    "py -3.11-64 '/home/my projects/hukix.py'"
+  );
+  // Unspaced paths after a version flag, and a numeric argument to
+  // a plain command, stay untouched.
+  assert.equal(quoteCommand("py -3 hukix.py", "win32", "powershell"), "py -3 hukix.py");
+  assert.equal(
+    quoteCommand("py -3 C:\\Users\\John\\hukix\\hukix.py", "win32", "powershell"),
+    "py -3 C:\\Users\\John\\hukix\\hukix.py"
+  );
+  assert.equal(quoteCommand("hukix build -3 app.py", "linux", "posix"), "hukix build -3 app.py");
+  // A numeric flag after a spaced executable path likewise marks
+  // where the path ends instead of being quoted into the program
+  // name.
+  assert.equal(
+    quoteCommand("/opt/my tools/hukix -3", "linux", "posix"),
+    "'/opt/my tools/hukix' -3"
+  );
+  assert.equal(
+    buildLaunchCommand(
+      "py -3 C:\\Users\\John Doe\\hukix\\hukix.py",
+      config(),
+      ["--review"],
+      "win32",
+      "powershell"
+    ),
+    "py -3 'C:\\Users\\John Doe\\hukix\\hukix.py' --review"
+  );
+});
