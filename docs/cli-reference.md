@@ -1306,7 +1306,7 @@ The `json` result object (also the final `result` event in
 Every run ends with exactly one structured stop reason, from the
 enumerated set `completed`, `step_cap`, `provider_error`,
 `interrupted`, `malformed_call`, `budget_cap`, `token_limit`,
-`loop_detected`
+`loop_detected`, `usage_limit`
 (see the exit-code table above). `outcome` carries that reason and
 `stop_reason` repeats it verbatim; `exit_code` is the matching numeric
 code and `text` is the agent's final message (empty when the run failed
