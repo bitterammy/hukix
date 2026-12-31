@@ -2517,6 +2517,17 @@ class TestShellSessions(unittest.TestCase):
                           {"action": "restart"})
         self.assertIn("action must be 'open', 'list' or 'close'", out)
 
+    def test_non_string_session_id_is_clean_error(self):
+        # An unhashable session_id used to leak a raw TypeError from the
+        # dict lookup in both write_stdin and shell_session close.
+        for bad in (["sh-1"], {"id": "sh-1"}, 123, None):
+            out = la.run_tool(self.ctx, "write_stdin",
+                              {"session_id": bad, "input": "hi\n"})
+            self.assertIn("session_id must be a string", out)
+            out = la.run_tool(self.ctx, "shell_session",
+                              {"action": "close", "session_id": bad})
+            self.assertIn("session_id must be a string", out)
+
     def test_idle_session_is_reaped(self):
         self.ctx.shell_session_idle_timeout = 0.05
         self._open_python()
