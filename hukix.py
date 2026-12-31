@@ -15504,6 +15504,9 @@ def tool_shell_session(ctx, action="open", command=None, session_id=None,
                             session["started_at"]))
         return "\n".join(lines)
     if action == "close":
+        if not isinstance(session_id, str):
+            raise ToolError("session_id must be a string, got %r"
+                            % (session_id,))
         session = ctx.shell_sessions.get(session_id)
         if session is None:
             raise ToolError(
@@ -15524,6 +15527,9 @@ def tool_shell_session(ctx, action="open", command=None, session_id=None,
 def tool_write_stdin(ctx, session_id, input="", wait_seconds=None):
     """Send input to a shell session and return its new output (#18)."""
     _reap_idle_shell_sessions(ctx)
+    if not isinstance(session_id, str):
+        raise ToolError("session_id must be a string, got %r"
+                        % (session_id,))
     session = ctx.shell_sessions.get(session_id)
     if session is None:
         raise ToolError(
