@@ -1309,6 +1309,35 @@ class ToolTest(unittest.TestCase):
         self.assertIn("c4 --> c2", out)      # web -> c (require(/* c */)
         self.assertIn("c4 --> c3", out)      # web -> d (line comment)
 
+    def test_repo_diagram_js_keyword_tail_identifiers_are_not_imports(self):
+        # ``myrequire("./y")`` / ``reimport("./y")`` /
+        # ``$require("./y")`` are ordinary function calls whose names
+        # merely end in a keyword; the scan matched the keyword as a
+        # bare substring and invented an import edge for each. A real
+        # require and a ``module.require`` member call (which really
+        # loads the file) still produce their edges.
+        la.run_tool(self.ctx, "write_file",
+                    {"path": "web/index.js",
+                     "content":
+                         "const a = myrequire('../a/mod.js');\n"
+                         "const b = reimport('../b/mod.js');\n"
+                         "const c = $require('../c/mod.js');\n"
+                         "const d = require('../d/mod.js');\n"
+                         "const e = module.require('../e/mod.js');\n"})
+        for d in "abcde":
+            la.run_tool(self.ctx, "write_file",
+                        {"path": "%s/mod.js" % d,
+                         "content": "export const v = 1;\n"})
+        out = la.run_tool(self.ctx, "repo_diagram", {})
+        self.assertIn("6 components, 2 import edges", out)
+        # Sorted component keys: a/=c0, b/=c1, c/=c2, d/=c3, e/=c4,
+        # web/=c5.
+        self.assertNotIn("c5 --> c0", out)   # myrequire: no edge
+        self.assertNotIn("c5 --> c1", out)   # reimport: no edge
+        self.assertNotIn("c5 --> c2", out)   # $require: no edge
+        self.assertIn("c5 --> c3", out)      # web -> d (require)
+        self.assertIn("c5 --> c4", out)      # web -> e (module.require)
+
     def test_repo_digest_remote_public_url_is_https_github_only(self):
         # A model-supplied file:// (or http, ssh, ext::, lookalike
         # host) URL must never digest a repo outside the project

@@ -44,11 +44,20 @@ _SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv",
 # case, and ``from /* c */ "./y"`` / ``require(/* c */ "./y")`` are
 # equally valid, so a separator that only allowed whitespace dropped
 # every such import edge.
+# The keyword must not be the tail of a longer identifier:
+# ``myrequire("./y")`` / ``reimport("./y")`` / ``$require("./y")``
+# are ordinary function calls, not a require/dynamic import, but a
+# bare substring match invented an import edge for each. ``$`` is
+# an identifier character in JS, so ``\b`` alone would not exclude
+# it. A member call such as ``module.require("./y")`` still counts:
+# the dot is not an identifier character, and it really loads y.
 _JS_SEP = r"(?:\s|/\*[\s\S]*?\*/|//[^\n]*(?:\n|$))*"
 _JS_IMPORT_RE = re.compile(
-    r"(?:from" + _JS_SEP + r"|import" + _JS_SEP + r")['\"]([^'\"]+)['\"]"
-    r"|(?:import" + _JS_SEP + r"\(" + _JS_SEP
-    + r"|require\s*(?:\.\s*resolve)?" + _JS_SEP + r"\(" + _JS_SEP + r")"
+    r"(?:(?<![\w$])from" + _JS_SEP
+    + r"|(?<![\w$])import" + _JS_SEP + r")['\"]([^'\"]+)['\"]"
+    r"|(?:(?<![\w$])import" + _JS_SEP + r"\(" + _JS_SEP
+    + r"|(?<![\w$])require\s*(?:\.\s*resolve)?" + _JS_SEP
+    + r"\(" + _JS_SEP + r")"
     r"(?:['\"]([^'\"]+)['\"]|`((?:[^`$]|\$(?!\{))+)`)")
 # ".d.ts" last: an extensionless specifier ("../lib/types", or a
 # directory's index) may name only a declaration file
