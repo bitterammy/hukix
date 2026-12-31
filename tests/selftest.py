@@ -16291,6 +16291,41 @@ class TestIteraComputeProvider(unittest.TestCase):
         self.assertEqual(prov.name, "iteracompute")
 
 
+class TestAiApiNetworkProvider(unittest.TestCase):
+    # Issue #832: opt-in AI API (aiapi.network) preset, never
+    # auto-detected.
+    def test_make_provider_aiapi_network(self):
+        saved = dict(os.environ)
+        try:
+            for var in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY",
+                        "GEMINI_API_KEY", "GOOGLE_API_KEY",
+                        "HUKIX_PROVIDER", "LOOPHALT_AGENT_PROVIDER",
+                        "AIAPI_NETWORK_API_KEY"):
+                os.environ.pop(var, None)
+            with patch.object(la, "_connector_key", return_value=None):
+                with self.assertRaises(la.ToolError) as caught:
+                    la.make_provider("aiapi-network")
+            self.assertIn("AIAPI_NETWORK_API_KEY is not set",
+                          str(caught.exception))
+            os.environ["AIAPI_NETWORK_API_KEY"] = "k"
+            # The key alone never auto-detects the preset.
+            with self.assertRaises(la.ToolError) as caught:
+                la.make_provider()
+            self.assertIn("no provider available", str(caught.exception))
+            prov = la.make_provider("aiapi-network")
+            # --model overrides the default model id.
+            prov2 = la.make_provider("aiapi-network",
+                                     model="deepseek-v4.1-flash-1214")
+        finally:
+            os.environ.clear()
+            os.environ.update(saved)
+        self.assertIsInstance(prov, la.OpenAIProvider)
+        self.assertEqual(prov.base_url, "https://api.aiapi.network/v1")
+        self.assertEqual(prov.model, "deepseek-v4.1-flash")
+        self.assertEqual(prov.name, "aiapi-network")
+        self.assertEqual(prov2.model, "deepseek-v4.1-flash-1214")
+
+
 class TestXaiProvider(unittest.TestCase):
     def test_make_provider_xai(self):
         saved = dict(os.environ)
@@ -16549,6 +16584,8 @@ class TestProviderGuides(unittest.TestCase):
                       "accounts/fireworks/models/gpt-oss-120b"),
         "iteracompute": ("ITERACOMPUTE_API_KEY",
                          "deepseek/deepseek-v4.1-flash"),
+        "aiapi-network": ("AIAPI_NETWORK_API_KEY",
+                          "deepseek-v4.1-flash"),
         "xai": ("XAI_API_KEY", "grok-4.7"),
         "ollama": (None, "qwen2.5-coder"),
         "lmstudio": (None, "local-model"),
@@ -27300,6 +27337,10 @@ class TestCostAccounting(unittest.TestCase):
             # iteracompute deepseek-v4.1-flash $0.14/$0.55, cached $0.006
             ("iteracompute", "deepseek/deepseek-v4.1-flash",
              0.5 * 0.14 + 0.5 * 0.006 + 0.55),
+            # aiapi-network deepseek-v4.1-flash $0.0648/$0.2304,
+            # cached $0.001984 (gateway "you pay" rates)
+            ("aiapi-network", "deepseek-v4.1-flash",
+             0.5 * 0.0648 + 0.5 * 0.001984 + 0.2304),
         ]
         for provider, model, expected in cases:
             with self.subTest(provider=provider):

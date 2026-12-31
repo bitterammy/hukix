@@ -74,6 +74,7 @@ const PROVIDERS = [
   "cerebras",
   "fireworks",
   "iteracompute",
+  "aiapi-network",
   "azure",
   "bedrock",
   "xai",

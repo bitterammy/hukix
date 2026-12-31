@@ -22150,7 +22150,8 @@ class OpenAIProvider:
         """A provider of the same kind talking to another model (issue #12).
 
         Keeps the endpoint, the preset name (moonshot, groq, openrouter,
-        mistral, deepseek, cerebras, fireworks, iteracompute, or a local runtime) and the local context budget, so a
+        mistral, deepseek, cerebras, fireworks, iteracompute,
+        aiapi-network, or a local runtime) and the local context budget, so a
         cheap-model clone behaves exactly like the original except for
         the model id. The original provider is untouched.
         """
@@ -23000,7 +23001,8 @@ def _is_loopback_url(url):
 CONFIG_PROVIDERS = {"anthropic", "openai", "openai-compatible", "compatible",
                     "ollama", "lmstudio", "llamacpp", "vllm", "gemini",
                     "moonshot", "groq", "openrouter", "mistral", "deepseek",
-                    "cerebras", "fireworks", "iteracompute", "azure",
+                    "cerebras", "fireworks", "iteracompute",
+                    "aiapi-network", "azure",
                     "bedrock", "xai"}
 
 # Provider names that can be local when their base URL is loopback:
@@ -23093,6 +23095,7 @@ PROVIDER_DEFAULT_MODELS = {
     "cerebras": "gpt-oss-120b",
     "fireworks": "accounts/fireworks/models/gpt-oss-120b",
     "iteracompute": "deepseek/deepseek-v4.1-flash",
+    "aiapi-network": "deepseek-v4.1-flash",
     "xai": "grok-4.7",
 }
 
@@ -23531,6 +23534,24 @@ def _make_provider(provider_name=None, model=None, offline=False):
             or PROVIDER_DEFAULT_MODELS["iteracompute"],
                               "https://api.iteracompute.com/v1")
         prov.name = "iteracompute"
+        return prov
+    if provider_name == "aiapi-network":
+        # AI API (aiapi.network) — a hosted multi-model gateway with
+        # an OpenAI-compatible API on its own host (issue #832).
+        # Opt-in only: like the other hosted presets it is never
+        # auto-detected from AIAPI_NETWORK_API_KEY alone. The
+        # default model is the one named in the issue; pick any
+        # other catalogue id with --model.
+        key = os.environ.get("AIAPI_NETWORK_API_KEY")
+        if not key:
+            key = _connector_key("custom.aiapi-network")
+        if not key:
+            raise ToolError("AIAPI_NETWORK_API_KEY is not set")
+        prov = OpenAIProvider(
+            key, model or _model_env()
+            or PROVIDER_DEFAULT_MODELS["aiapi-network"],
+                              "https://api.aiapi.network/v1")
+        prov.name = "aiapi-network"
         return prov
     if provider_name == "xai":
         # xAI (Grok) — an OpenAI-compatible API on its own host.
@@ -29946,6 +29967,14 @@ DEFAULT_PRICES = {
         "deepseek/deepseek-v4.1-flash": {
             "input": 0.14, "output": 0.55, "cached_input": 0.006},
     },
+    "aiapi-network": {
+        # Gateway "you pay" rates from the model page
+        # (aiapi.network/models/deepseek-v4.1-flash), checked
+        # 2026-12-31; the list price beside them is higher.
+        "deepseek-v4.1-flash": {
+            "input": 0.0648, "output": 0.2304,
+            "cached_input": 0.001984},
+    },
     "ollama": {"*": {"input": 0.0, "output": 0.0, "cached_input": 0.0}},
     "lmstudio": {"*": {"input": 0.0, "output": 0.0, "cached_input": 0.0}},
     "llamacpp": {"*": {"input": 0.0, "output": 0.0, "cached_input": 0.0}},
@@ -33046,6 +33075,7 @@ PROVIDER_KEY_ENVS = {
     "cerebras": ("CEREBRAS_API_KEY",),
     "fireworks": ("FIREWORKS_API_KEY",),
     "iteracompute": ("ITERACOMPUTE_API_KEY",),
+    "aiapi-network": ("AIAPI_NETWORK_API_KEY",),
     "azure": ("AZURE_OPENAI_API_KEY",),
     "bedrock": ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"),
     "xai": ("XAI_API_KEY",),
