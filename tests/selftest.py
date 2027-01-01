@@ -1338,6 +1338,31 @@ class ToolTest(unittest.TestCase):
         self.assertIn("c5 --> c3", out)      # web -> d (require)
         self.assertIn("c5 --> c4", out)      # web -> e (module.require)
 
+    def test_repo_diagram_python_stub_and_pyw_files(self):
+        # A .pyi stub and a .pyw launcher are Python source, but
+        # only .py was collected, so a stub-only package diagrammed
+        # as empty and imports into it lost their edge.
+        la.run_tool(self.ctx, "write_file",
+                    {"path": "app/main.pyi",
+                     "content": "import lib.helpers\n"})
+        la.run_tool(self.ctx, "write_file",
+                    {"path": "app/gui.pyw",
+                     "content": "import lib.helpers\n"})
+        la.run_tool(self.ctx, "write_file",
+                    {"path": "lib/helpers.pyi",
+                     "content": "x: int\n"})
+        out = la.run_tool(self.ctx, "repo_diagram", {})
+        self.assertIn("2 components, 1 import edges", out)
+        self.assertIn("- app (2 files)", out)
+        self.assertIn("- lib (1 file)", out)
+        # Sorted component keys: app/=c0, lib/=c1.
+        self.assertIn("c0 --> c1", out)  # app -> lib
+        # A stub never shadows the real module of the same stem.
+        mapping = la._diagram._python_module_map(
+            ["core/engine.py", "core/engine.pyi", "core/only.pyi"])
+        self.assertEqual(mapping["core.engine"], "core/engine.py")
+        self.assertEqual(mapping["core.only"], "core/only.pyi")
+
     def test_repo_digest_remote_public_url_is_https_github_only(self):
         # A model-supplied file:// (or http, ssh, ext::, lookalike
         # host) URL must never digest a repo outside the project

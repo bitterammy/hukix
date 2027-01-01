@@ -1,0 +1,1 @@
+- Fix `repo_diagram` collecting only `.py` Python files, so a `.pyi` stub-only package diagrammed as empty and `.pyw` launchers lost their import edges; both suffixes are now scanned as Python (a real `.py` still wins over a same-stem stub), with selftest coverage.

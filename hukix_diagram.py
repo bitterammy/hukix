@@ -22,8 +22,15 @@ DEFAULT_MAX_COMPONENTS = 34
 # reported instead of loading the whole file into memory.
 MAX_SOURCE_FILE_BYTES = 1024 * 1024
 
-_SOURCE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs",
-                    ".mts", ".cts"}
+_SOURCE_SUFFIXES = {".py", ".pyw", ".pyi", ".js", ".jsx", ".ts", ".tsx",
+                    ".mjs", ".cjs", ".mts", ".cts"}
+# Python source suffixes in precedence order for one dotted name:
+# a real .py module wins over a .pyw launcher, which wins over a
+# .pyi type stub for the same stem. A stub-only package (or a
+# .pyw GUI entry point) is still Python source, so it belongs in
+# the graph -- collecting only .py made such a project diagram as
+# empty and dropped every import edge into it.
+_PYTHON_SUFFIXES = (".py", ".pyw", ".pyi")
 _SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv",
               "dist", "build", ".next", ".idea", ".hukix"}
 
@@ -102,7 +109,7 @@ def _collect_source_files(root, subdir="."):
 
 
 def _python_module_map(files):
-    """Dotted module name -> project-relative file, for .py files.
+    """Dotted module name -> project-relative file, for Python files.
 
     A directory without ``__init__.py`` is still importable as a
     namespace package (PEP 420), so every ancestor directory of a
@@ -115,12 +122,19 @@ def _python_module_map(files):
     directory, matching Python's own precedence.
     """
     mapping = {}
-    py_files = [rel for rel in files if rel.endswith(".py")]
-    for rel in py_files:
-        dotted = rel[:-3].replace("/", ".")
-        if dotted.endswith(".__init__"):
-            dotted = dotted[:-len(".__init__")]
-        mapping[dotted] = rel
+    py_files = [rel for rel in files if rel.endswith(_PYTHON_SUFFIXES)]
+    for suffix in _PYTHON_SUFFIXES:
+        for rel in py_files:
+            if not rel.endswith(suffix):
+                continue
+            dotted = rel[:-len(suffix)].replace("/", ".")
+            if dotted.endswith(".__init__"):
+                dotted = dotted[:-len(".__init__")]
+            if suffix == ".py":
+                mapping[dotted] = rel
+            else:
+                # A stub/launcher never shadows the real module.
+                mapping.setdefault(dotted, rel)
     for rel in py_files:
         parts = rel.split("/")[:-1]
         for i in range(1, len(parts) + 1):
@@ -144,7 +158,13 @@ def _python_imports(rel, text, mapping):
         tree = ast.parse(text)
     except SyntaxError:
         return set()
-    parts = rel[:-3].split("/")  # package path without .py
+    # Package path without the Python suffix (.py/.pyw/.pyi).
+    stem = rel
+    for suffix in _PYTHON_SUFFIXES:
+        if rel.endswith(suffix):
+            stem = rel[:-len(suffix)]
+            break
+    parts = stem.split("/")
     targets = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -286,7 +306,7 @@ def build_import_graph(root, subdir="."):
         # import edge from an otherwise valid Python file; without
         # a BOM it decodes exactly like utf-8.
         text = raw.decode("utf-8-sig", errors="replace")
-        if rel.endswith(".py"):
+        if rel.endswith(_PYTHON_SUFFIXES):
             targets = _python_imports(rel, text, mapping)
         else:
             targets = _js_imports(rel, text, root)
