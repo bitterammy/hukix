@@ -22,7 +22,7 @@ flowchart TD
     cron["Cron / systemd timer"]
     vscode["VS Code extension<br/>vscode-extension/extension.js<br/>opens hukix in integrated terminal"]
     cli["CLI entry point<br/>main() in hukix.py"]
-    subcmd["Subcommands that exit before a session<br/>sessions, config validate, mcp, skills,<br/>trust, doctor, wiki, plugins, runs, completions"]
+    subcmd["Subcommands that exit before a session<br/>completions, config, diary, doctor, dream, health,<br/>import, knowledge-debt, map, mcp, plugins,<br/>release-notes, run, runs, sessions, skills, trust, wiki"]
     config["Config load<br/>load_config() / validate_config_data()<br/>.hukix.json and .mcp.json"]
     repl["Session<br/>REPL (ReplSession) or one-shot run"]
     ctx["Context<br/>shared mutable run state:<br/>root, approvals, hooks, budgets, checkpoints"]
