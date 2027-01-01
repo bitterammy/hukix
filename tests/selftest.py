@@ -6477,6 +6477,19 @@ class TestConfigLoadingEdgeCases(unittest.TestCase):
             with self.subTest(data=data):
                 self.assertEqual(len(self._errors(data)), 1)
 
+    def test_pricing_rates_must_be_finite(self):
+        # A JSON number like 1e999 parses to inf even though the
+        # literal Infinity/NaN spellings are rejected, and inf/nan
+        # are not < 0, so they used to pass as pricing rates and
+        # poison every cost estimate.
+        for rate in (float("inf"), float("-inf"), float("nan")):
+            with self.subTest(rate=rate):
+                errors = self._errors(
+                    {"pricing": {"ollama/m": {"input": rate,
+                                              "output": 1}}})
+                self.assertEqual(len(errors), 1)
+                self.assertIn("pricing.ollama/m.input", errors[0])
+
     def test_wrong_types_for_known_keys(self):
         cases = [
             ({"provider": None}, "provider: expected one of"),

@@ -30441,8 +30441,14 @@ def validate_config_data(data, path=".hukix.json"):
                                   "a non-negative number", rates.get(rate_key))
                         continue
                     rate = rates[rate_key]
+                    # isfinite: a JSON number like 1e999 parses to
+                    # inf (parse_constant only rejects the literal
+                    # Infinity/NaN spellings), and inf/nan are not
+                    # < 0, so without this an infinite rate passed
+                    # validation and poisoned every cost estimate.
                     if (isinstance(rate, bool)
                             or not isinstance(rate, (int, float))
+                            or not math.isfinite(rate)
                             or rate < 0):
                         error("pricing.%s.%s" % (key, rate_key),
                               "a non-negative number", rate)
