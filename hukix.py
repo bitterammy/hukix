@@ -18825,8 +18825,11 @@ def normalize_webhook_entry(entry):
     if secret is not None and (not isinstance(secret, str) or not secret):
         raise ToolError("webhook secret must be a non-empty string")
     timeout = entry.get("timeout", WEBHOOK_TIMEOUT)
+    # isfinite: 1e999 in JSON parses to inf, which is > 0 and so
+    # passed as a timeout — an infinite (or NaN) urlopen timeout
+    # defeats the point of having one.
     if (isinstance(timeout, bool) or not isinstance(timeout, (int, float))
-            or timeout <= 0):
+            or not math.isfinite(timeout) or timeout <= 0):
         raise ToolError("webhook timeout must be a positive number, got %r"
                         % (timeout,))
     return {"url": os.path.expandvars(url),
@@ -30163,8 +30166,10 @@ def _validate_mcp_server_entries(servers, path, key="mcp_servers"):
                   "an object mapping names to string values", env)
         if "timeout" in server:
             timeout = server["timeout"]
+            # isfinite: 1e999 in JSON parses to inf, which is > 0.
             if isinstance(timeout, bool) or not isinstance(
-                    timeout, (int, float)) or timeout <= 0:
+                    timeout, (int, float)) \
+                    or not math.isfinite(timeout) or timeout <= 0:
                 error(prefix + ".timeout", "a positive number", timeout)
     return warnings, errors
 

@@ -13539,6 +13539,27 @@ class TestWebhookNotifications(unittest.TestCase):
         with self.assertRaises(la.ToolError):
             la._configured_webhooks([], flag_urls=["ftp://x"], env_url="")
 
+    def test_nonfinite_timeouts_refused(self):
+        # 1e999 in JSON parses to inf, which is > 0, so an infinite
+        # or NaN webhook/MCP timeout used to pass validation.
+        for timeout in (float("inf"), float("nan")):
+            with self.subTest(timeout=timeout):
+                with self.assertRaises(la.ToolError):
+                    la.normalize_webhook_entry(
+                        {"url": "https://example.test/x",
+                         "timeout": timeout})
+                _w, errors = la.validate_config_data(
+                    {"webhooks": [{"url": "https://example.test/x",
+                                   "timeout": timeout}]}, "test")
+                self.assertTrue(errors)
+                _w, errors = la.validate_config_data(
+                    {"mcp_servers": {"s": {"command": ["x"],
+                                           "timeout": timeout}}},
+                    "test")
+                self.assertTrue(
+                    any("mcp_servers.s.timeout" in e for e in errors),
+                    errors)
+
     def test_normalize_shorthand_defaults(self):
         entries = la.normalize_webhooks("https://example.test/h")
         self.assertEqual(len(entries), 1)
