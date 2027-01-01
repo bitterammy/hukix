@@ -3169,14 +3169,20 @@ def _svg_dimensions(data):
     tag = match.group(0)
 
     def _attr(name):
-        m = re.search(r'\b%s\s*=\s*["\']([0-9]*\.?[0-9]+)(?:px)?["\']'
+        # The name must not be the tail of a longer attribute:
+        # ``stroke-width="2"`` (or ``line-height``) is not the
+        # image width, but a bare ``\bwidth`` matched it -- the
+        # hyphen is a word boundary -- so an SVG carrying
+        # stroke-width before width (or instead of it) reported
+        # the stroke width as the image width.
+        m = re.search(r'(?<![-\w])%s\s*=\s*["\']([0-9]*\.?[0-9]+)(?:px)?["\']'
                       % name, tag, re.IGNORECASE)
         return float(m.group(1)) if m else None
 
     width, height = _attr("width"), _attr("height")
     if width and height:
         return int(round(width)), int(round(height))
-    m = re.search(r'viewBox\s*=\s*["\']\s*[-0-9.]+[ ,]+[-0-9.]+[ ,]+'
+    m = re.search(r'(?<![-\w])viewBox\s*=\s*["\']\s*[-0-9.]+[ ,]+[-0-9.]+[ ,]+'
                   r'([0-9.]+)[ ,]+([0-9.]+)\s*["\']', tag, re.IGNORECASE)
     if m:
         return int(round(float(m.group(1)))), int(round(float(m.group(2))))
