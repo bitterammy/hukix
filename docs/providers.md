@@ -29,6 +29,7 @@ starting a session (see "Verify your setup" below).
 | `cerebras` | `CEREBRAS_API_KEY` | `gpt-oss-120b` | Model-dependent | Model-dependent |
 | `fireworks` | `FIREWORKS_API_KEY` | `accounts/fireworks/models/gpt-oss-120b` | Model-dependent | Model-dependent |
 | `iteracompute` | `ITERACOMPUTE_API_KEY` | `deepseek/deepseek-v4.1-flash` | Model-dependent | Model-dependent |
+| `aiapi-network` | `AIAPI_NETWORK_API_KEY` | `deepseek-v4.1-flash` | Model-dependent | Model-dependent |
 | `azure` | `AZURE_OPENAI_API_KEY` (+ `AZURE_OPENAI_ENDPOINT`) | `gpt-4.1` (deployment name) | Yes (function calling) | Model-dependent |
 | `bedrock` | `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY` | `us.anthropic.claude-sonnet-4-5-20250929-v1:0` | Yes (Converse `toolUse`) | Yes |
 | `xai` | `XAI_API_KEY` | `grok-4.7` | Model-dependent | Model-dependent |
@@ -41,7 +42,7 @@ Two columns need a footnote:
 
 - **Tool calling.** Hukix always sends its tool definitions. The
   native Anthropic, OpenAI, Gemini and Bedrock providers speak each
-  API's own tool format; Moonshot, Groq, OpenRouter, Mistral, DeepSeek, Cerebras, Fireworks, IteraCompute, xAI, Azure OpenAI, the local presets
+  API's own tool format; Moonshot, Groq, OpenRouter, Mistral, DeepSeek, Cerebras, Fireworks, IteraCompute, AI API (aiapi.network), xAI, Azure OpenAI, the local presets
   and generic
   OpenAI-compatible endpoints all go through the OpenAI function-calling
   format. Whether calls actually come back depends on the model you
@@ -53,7 +54,7 @@ Two columns need a footnote:
   visually verify a site after building it. Anthropic, OpenAI,
   Gemini and Bedrock receive the image natively; OpenAI-compatible
   endpoints and Moonshot, Groq, OpenRouter, Mistral, DeepSeek,
-  Cerebras, Fireworks, IteraCompute, xAI and Azure OpenAI depend on
+  Cerebras, Fireworks, IteraCompute, AI API (aiapi.network), xAI and Azure OpenAI depend on
   the model you pick (choose one that advertises vision). The local presets report no
   vision: their default models are text-only, so `view_image` refuses
   with a clear error instead of sending an image the runtime would
@@ -79,7 +80,8 @@ Precedence: `--provider` beats the config file, which beats
 works). With none of those set, Hukix auto-detects from whichever key
 is present, in this order: `ANTHROPIC_API_KEY`, then `OPENAI_API_KEY`,
 then `GEMINI_API_KEY` / `GOOGLE_API_KEY`. **Moonshot, Groq, OpenRouter,
-Mistral, DeepSeek, Cerebras, Fireworks, IteraCompute, xAI, Azure
+Mistral, DeepSeek, Cerebras, Fireworks, IteraCompute, AI API
+(aiapi.network), xAI, Azure
 OpenAI, Bedrock and the local presets are never auto-detected** — setting only
 `GROQ_API_KEY` and running plain `hukix` still ends with "no provider
 available", so select those explicitly.
@@ -119,7 +121,8 @@ from another provider fails with "model not found", just like a wrong
 Inside the Muse environment, most providers can also fall back to
 a connected account when their env var is unset: OpenAI (plain `openai`
 only, no custom base URL), Gemini, Moonshot, Groq, OpenRouter,
-Mistral, DeepSeek, Cerebras, Fireworks and IteraCompute. Anthropic and the local presets have no such fallback, and
+Mistral, DeepSeek, Cerebras, Fireworks, IteraCompute and AI API
+(aiapi.network). Anthropic and the local presets have no such fallback, and
 neither does a generic OpenAI-compatible endpoint. Outside Muse,
 the env var (or no key, for a local preset) is the only route.
 
@@ -632,6 +635,41 @@ Troubleshooting:
 - **Model not found:** HTTP 404 — model ids are exact catalogue
   slugs (e.g. `deepseek/deepseek-v4.1-flash`); check the current
   `/v1/models` listing and `HUKIX_MODEL` for leftovers.
+
+## AI API (aiapi.network)
+
+- **Get a key:** create one at https://aiapi.network.
+- **Configure:**
+
+  ```bash
+  export AIAPI_NETWORK_API_KEY=<redacted>
+  hukix --provider aiapi-network   # never auto-detected
+  ```
+
+- **Endpoint / default model:** `https://api.aiapi.network/v1`
+  (OpenAI-compatible), default model `deepseek-v4.1-flash`.
+  AI API is a hosted multi-model gateway with prepaid credit, so
+  the catalogue turns over — check the model pages at
+  https://aiapi.network if a name stops working, and pick another
+  catalogue id with `--model`. Inside Muse, a connected
+  AI API account is used when `AIAPI_NETWORK_API_KEY` is unset.
+- **Limitations:** tool calling and vision depend on the model you
+  pick — choose a catalogue model that advertises them, or the
+  agent can only chat and cannot touch files.
+
+Troubleshooting:
+
+- **Auth:** `AIAPI_NETWORK_API_KEY is not set`, or HTTP 401 for a
+  rejected key. "No provider available" with the key set means
+  auto-detection did not pick AI API (it never does) — add
+  `--provider aiapi-network`.
+- **Rate limit:** HTTP 429 is retried with backoff; a prepaid
+  balance running out, or a key/sub-key monthly limit being
+  reached, surfaces as an auth/payment error — top up the account
+  or raise the limit.
+- **Model not found:** HTTP 404 — model ids are exact catalogue
+  slugs (e.g. `deepseek-v4.1-flash`); check the current catalogue
+  and `HUKIX_MODEL` for leftovers.
 
 ## xAI (Grok)
 
