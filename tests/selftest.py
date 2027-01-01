@@ -4220,6 +4220,22 @@ class TestViewImage(unittest.TestCase):
         self.assertIn("<rect", result)
         self.assertIsNone(self.ctx._pending_image)
 
+    def test_svg_stroke_width_is_not_the_image_width(self):
+        # ``stroke-width`` ends in ``width`` and the hyphen is a
+        # word boundary, so the attribute scan read the stroke
+        # width as the image width whenever it appeared before
+        # ``width`` -- or instead of it, hiding the viewBox size.
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" '
+               'stroke-width="2" width="400" height="100"></svg>')
+        self.assertEqual(la._svg_dimensions(svg.encode()), (400, 100))
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" '
+               'stroke-width="2" height="100" '
+               'viewBox="0 0 400 300"></svg>')
+        self.assertEqual(la._svg_dimensions(svg.encode()), (400, 300))
+        # A plain width/height pair is unchanged.
+        svg = '<svg width="400" height="100"></svg>'
+        self.assertEqual(la._svg_dimensions(svg.encode()), (400, 100))
+
     def test_svg_rasterised_when_converter_exists(self):
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" '
                'viewBox="0 0 4 3"><rect width="4" height="3"/></svg>')

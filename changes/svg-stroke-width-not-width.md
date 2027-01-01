@@ -1,0 +1,1 @@
+- Fix `view_image` SVG size reporting reading `stroke-width` as the image `width` (the hyphen is a word boundary, so the attribute scan matched the tail of the longer name); the real `width`/`viewBox` size is now reported, with selftest coverage for both orderings.
