@@ -24,7 +24,6 @@ hukix run --detach --worktree "fix the failing tests" # same, isolated in its ow
 hukix runs list                             # list detached background runs (logs / attach / stop)
 hukix config validate                       # check every config layer without starting a session
 hukix config show                           # print the effective config with each value's source layer
-hukix config validate                       # check .hukix.json without starting a session
 hukix import                                  # import settings from another coding agent (auto-detects; --from claude picks one)
 hukix doctor                                  # run the setup checkup without starting a session (see below)
 hukix dream                                   # build the nightly repo improvement list (see below)
