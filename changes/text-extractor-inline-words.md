@@ -1,0 +1,1 @@
+- The HTML text extractor behind `read_url` no longer inserts a space inside words split by inline markup (`Hel<b>lo</b>` read as "Hel lo"); a separator is emitted only where the source has whitespace, with selftest coverage in `TestV03Features`.

@@ -12866,17 +12866,46 @@ class _TextExtractor:
                     self._in_title = False
                 if tag == "a":
                     self._href = None
+                if tag in outer.BLOCK:
+                    # A block close is a boundary too: without it
+                    # "<p>Some text</p>About" runs together now that
+                    # data chunks no longer carry a trailing space.
+                    self.parts.append("\n")
 
             def handle_data(self, data):
-                text = data.strip()
-                if not text:
-                    return
+                # Inline markup splits one word into several data
+                # chunks ("Hel<b>lo</b>"), so a separator belongs
+                # only where the source actually has whitespace:
+                # joining every stripped chunk with a space turned
+                # that into "Hel lo". Whitespace at a chunk edge (or
+                # a whitespace-only chunk between inline elements)
+                # is the separator; no whitespace, no space.
+                text = " ".join(data.split())
                 if self._in_title:
+                    if not text:
+                        if self.title and not self.title.endswith(" "):
+                            self.title += " "
+                        return
+                    if (self.title and data[:1].isspace()
+                            and not self.title.endswith(" ")):
+                        self.title += " "
                     self.title += text
+                    if data[-1:].isspace():
+                        self.title += " "
                     return
                 if self._skip:
                     return
-                self.parts.append(text + " ")
+                if not text:
+                    if (self.parts
+                            and not self.parts[-1].endswith(("\n", " "))):
+                        self.parts.append(" ")
+                    return
+                if (self.parts and data[:1].isspace()
+                        and not self.parts[-1].endswith(("\n", " "))):
+                    self.parts.append(" ")
+                self.parts.append(text)
+                if data[-1:].isspace():
+                    self.parts.append(" ")
                 if self._href:
                     self.links.append(self._href)
 
