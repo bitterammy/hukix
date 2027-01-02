@@ -16447,6 +16447,39 @@ class TestAiApiNetworkProvider(unittest.TestCase):
         self.assertEqual(prov2.model, "deepseek-v4.1-flash-1214")
 
 
+class TestMartLLMProvider(unittest.TestCase):
+    # Issue #846: opt-in MartLLM preset, never auto-detected.
+    def test_make_provider_martllm(self):
+        saved = dict(os.environ)
+        try:
+            for var in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY",
+                        "GEMINI_API_KEY", "GOOGLE_API_KEY",
+                        "HUKIX_PROVIDER", "LOOPHALT_AGENT_PROVIDER",
+                        "HUKIX_MODEL", "MARTLLM_API_KEY"):
+                os.environ.pop(var, None)
+            with patch.object(la, "_connector_key", return_value=None):
+                with self.assertRaises(la.ToolError) as caught:
+                    la.make_provider("martllm")
+            self.assertIn("MARTLLM_API_KEY is not set",
+                          str(caught.exception))
+            os.environ["MARTLLM_API_KEY"] = "k"
+            # The key alone never auto-detects the preset.
+            with self.assertRaises(la.ToolError) as caught:
+                la.make_provider()
+            self.assertIn("no provider available", str(caught.exception))
+            prov = la.make_provider("martllm")
+            # --model overrides the default model id.
+            prov2 = la.make_provider("martllm", model="z-ai/glm-5.3-flash")
+        finally:
+            os.environ.clear()
+            os.environ.update(saved)
+        self.assertIsInstance(prov, la.OpenAIProvider)
+        self.assertEqual(prov.base_url, "https://api.martllm.com/v1")
+        self.assertEqual(prov.model, "deepseek/deepseek-v4.1-flash")
+        self.assertEqual(prov.name, "martllm")
+        self.assertEqual(prov2.model, "z-ai/glm-5.3-flash")
+
+
 class TestXaiProvider(unittest.TestCase):
     def test_make_provider_xai(self):
         saved = dict(os.environ)
@@ -16707,6 +16740,7 @@ class TestProviderGuides(unittest.TestCase):
                          "deepseek/deepseek-v4.1-flash"),
         "aiapi-network": ("AIAPI_NETWORK_API_KEY",
                           "deepseek-v4.1-flash"),
+        "martllm": ("MARTLLM_API_KEY", "deepseek/deepseek-v4.1-flash"),
         "xai": ("XAI_API_KEY", "grok-4.7"),
         "ollama": (None, "qwen2.5-coder"),
         "lmstudio": (None, "local-model"),
@@ -27482,6 +27516,10 @@ class TestCostAccounting(unittest.TestCase):
             # cached $0.001984 (gateway "you pay" rates)
             ("aiapi-network", "deepseek-v4.1-flash",
              0.5 * 0.0648 + 0.5 * 0.001984 + 0.2304),
+            # martllm deepseek-v4.1-flash $0.017743/$0.063086,
+            # cached $0.000273 (/v1/models paid 7-day averages)
+            ("martllm", "deepseek/deepseek-v4.1-flash",
+             0.5 * 0.017743 + 0.5 * 0.000273 + 0.063086),
         ]
         for provider, model, expected in cases:
             with self.subTest(provider=provider):
