@@ -15850,6 +15850,11 @@ def tool_serve_site(ctx, path=".", port=None, script=None):
             "can reach. Re-run without --no-network to preview the site.")
     scripts, pkg_error = _preview_package_scripts(target)
     has_index = (target / "index.html").is_file()
+    if script is not None and not isinstance(script, str):
+        # A list/dict script used to crash the `script not in scripts`
+        # lookup with a raw TypeError (unhashable type).
+        raise ToolError("serve_site script must be a string, got %r"
+                        % (script,))
     if script:
         if pkg_error:
             raise ToolError("serve_site cannot run script %r: %s"
@@ -15875,6 +15880,11 @@ def tool_serve_site(ctx, path=".", port=None, script=None):
             "dev server (`npm run %s`) while planning; it runs project "
             "code like a shell command. Present your plan to the user; "
             "the preview unlocks when plan mode is off." % chosen)
+    if isinstance(port, bool) or (isinstance(port, float)
+                                  and not port.is_integer()):
+        # int() would silently truncate 1.5 to port 1 and True to
+        # port 1; a port the caller did not ask for must not bind.
+        raise ToolError("serve_site port must be an integer")
     try:
         preferred = PREVIEW_START_PORT if port in (None, "") else int(port)
     except (TypeError, ValueError, OverflowError):

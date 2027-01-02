@@ -2842,6 +2842,21 @@ class TestServeSite(unittest.TestCase):
         names = [s["name"] for s in la.all_tool_specs()]
         self.assertIn("serve_site", names)
 
+    def test_non_string_script_and_fractional_port_refused(self):
+        # An unhashable script used to crash the scripts lookup with a
+        # raw TypeError; port=1.5 / True silently bound port 1.
+        for bad_script in (["dev"], {"dev": 1}, 123, True):
+            out = la.run_tool(self.ctx, "serve_site",
+                              {"script": bad_script})
+            self.assertTrue(out.startswith("error:"), bad_script)
+            self.assertIn("script must be a string", out)
+        for bad_port in (1.5, True, float("inf"), float("nan")):
+            out = la.run_tool(self.ctx, "serve_site",
+                              {"port": bad_port})
+            self.assertTrue(out.startswith("error:"), bad_port)
+            self.assertIn("port must be an integer", out)
+        self.assertEqual(self.ctx.background_tasks, {})
+
     def test_serves_the_built_page_and_reports_the_port(self):
         out = la.run_tool(self.ctx, "serve_site", {})
         match = re.search(r"http://127\.0\.0\.1:(\d+)/", out)
