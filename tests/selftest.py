@@ -5810,6 +5810,24 @@ class TestV03Features(unittest.TestCase):
         self.assertNotIn("evil", text)
         self.assertIn("/about", links)
 
+    def test_text_extractor_keeps_inline_words_together(self):
+        # Inline markup must not split a word: every stripped data
+        # chunk used to be joined with a space, so read_url returned
+        # "Hel lo wor ld !" for this page.
+        html = ("<html><head><title>My Page</title></head><body>"
+                "<p>Hel<b>lo</b> wor<i>ld</i>! A "
+                "<a href='/about'>link</a> here.</p>"
+                "<p>one <b>two</b> three</p></body></html>")
+        title, text, links = la._TextExtractor().extract(html)
+        self.assertEqual(title, "My Page")
+        self.assertEqual(text, "Hello world! A link here.\n"
+                               "one two three")
+        self.assertEqual(links, ["/about"])
+        # A block close still separates what follows it.
+        _title, text, _links = la._TextExtractor().extract(
+            "<p>Some text</p><a href='/about'>About</a>")
+        self.assertEqual(text, "Some text\nAbout")
+
     def test_meta_map(self):
         metas = la._meta_map('<meta name="description" content="A bakery site">'
                              '<meta property="og:site_name" content="Bakery">')
