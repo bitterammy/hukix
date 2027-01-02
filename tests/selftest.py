@@ -15938,6 +15938,19 @@ class TestAutomations(unittest.TestCase):
             self.assertTrue(out.startswith("error:"), bad)
         self.assertEqual(la._load_automations(self.ctx), [])
 
+    def test_absurd_interval_rejected_not_stored(self):
+        # A huge interval used to be stored, then next-due arithmetic
+        # overflowed the datetime range with a raw OverflowError.
+        for bad in ("367d", "999999999d", "999999999999999999999m",
+                    "9" * 5000 + "m"):
+            out = self._create(name="x-job", schedule=bad)
+            self.assertTrue(out.startswith("error:"), bad[:30])
+            self.assertIn("366 days", out)
+        self.assertEqual(la._load_automations(self.ctx), [])
+        # The cap itself is still a valid schedule.
+        self.assertIn("saved", self._create(name="yearly",
+                                            schedule="366d"))
+
     def test_bad_name_rejected(self):
         for bad in ("Bad Name", "../evil", "UPPER", "has space", "-lead", ""):
             out = self._create(name=bad)

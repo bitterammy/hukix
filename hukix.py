@@ -18058,10 +18058,24 @@ def _parse_schedule(schedule):
     s = schedule.strip().lower()
     m = _INTERVAL_RX.match(s)
     if m:
-        n = int(m.group(1))
+        # Cap the interval at a leap year: an absurd value like
+        # '999999999d' used to be stored happily, then
+        # automation_next_due overflowed the datetime range with a raw
+        # OverflowError once the job had run once. The digit-count
+        # check comes first so a thousands-of-digits value is refused
+        # cleanly instead of tripping Python's int-conversion limit.
+        digits = m.group(1).lstrip("0")
+        if len(digits) > 6:
+            raise ToolError("interval must be at most 366 days: %r"
+                            % schedule)
+        n = int(digits or "0")
         if n <= 0:
             raise ToolError("interval must be positive: %r" % schedule)
-        return "interval", n * {"m": 1, "h": 60, "d": 1440}[m.group(2)]
+        minutes = n * {"m": 1, "h": 60, "d": 1440}[m.group(2)]
+        if minutes > 366 * 1440:
+            raise ToolError("interval must be at most 366 days: %r"
+                            % schedule)
+        return "interval", minutes
     m = _DAILY_RX.match(s)
     if m:
         return "daily", (int(m.group(1)), int(m.group(2)))
