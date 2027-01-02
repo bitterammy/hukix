@@ -1,0 +1,1 @@
+- `write_file` Why headers now go after an own-line CSS `@charset` rule instead of before it, so the declared stylesheet encoding stays honoured; selftest coverage added in `TestWriteFileWhyHeader`.

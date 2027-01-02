@@ -22718,6 +22718,26 @@ class TestWriteFileWhyHeader(unittest.TestCase):
             self.read("post.md"),
             "---\ntitle: Hi\n---\n<!-- Why: the post -->\n\nBody\n")
 
+    def test_css_charset_stays_first(self):
+        # @charset is only honoured as the first bytes of a
+        # stylesheet; a Why comment before it would make browsers
+        # ignore the declared encoding.
+        self.write("a.css", '@charset "UTF-8";\np { color: red; }\n',
+                   purpose="the styles")
+        self.assertEqual(
+            self.read("a.css"),
+            '@charset "UTF-8";\n/* Why: the styles */\n'
+            "p { color: red; }\n")
+        self.write("b.scss", "@charset 'UTF-8';\n$brand: red;\n",
+                   purpose="the theme")
+        self.assertEqual(
+            self.read("b.scss"),
+            "@charset 'UTF-8';\n/* Why: the theme */\n$brand: red;\n")
+        # A header already after @charset is not duplicated.
+        content = '@charset "UTF-8";\n/* Why: already explained */\n'
+        self.write("c.css", content, purpose="a new purpose")
+        self.assertEqual(self.read("c.css"), content)
+
     def test_no_safe_comment_syntax_is_skipped_unchanged(self):
         cases = [("data.json", '{"a": 1}\n'),
                  ("notes.txt", "plain text\n"),

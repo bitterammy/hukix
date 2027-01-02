@@ -4280,6 +4280,11 @@ _WHY_EXISTING_RE = re.compile(
     r"^\s*(?:#|//|--|/\*|<!--)\s*why\s*:", re.IGNORECASE)
 # PEP 263 encoding cookie: only honoured on the first or second line.
 _WHY_CODING_RE = re.compile(r"^[ \t\f]*#.*?coding[:=][ \t]*[-\w.]+")
+# A CSS @charset rule is only honoured as the very first bytes of the
+# stylesheet: a comment before it makes browsers ignore the declared
+# encoding, so the Why header must go after an own-line @charset.
+_WHY_CHARSET_RE = re.compile(
+    r"^\s*@charset\s+(?:\"[^\"]*\"|'[^']*')\s*;\s*$", re.IGNORECASE)
 
 
 def _why_comment_style(path):
@@ -4311,9 +4316,9 @@ def _why_header(content, path, purpose):
     otherwise it says whether the header was added or why it was
     skipped. Lines that must stay first — a shebang, a PEP 263
     encoding cookie, an XML declaration, an HTML doctype, a PHP
-    opening tag, Markdown front matter — keep their place and the
-    header goes immediately after them. Content that already starts
-    with a Why header is left alone (idempotent).
+    opening tag, Markdown front matter, a CSS @charset rule — keep
+    their place and the header goes immediately after them. Content
+    that already starts with a Why header is left alone (idempotent).
     """
     if purpose is None or (isinstance(purpose, str)
                             and not purpose.strip()):
@@ -4360,6 +4365,9 @@ def _why_header(content, path, purpose):
             if lines[i].strip() in ("---", "..."):
                 idx = max(idx, i + 1)
                 break
+    elif idx == 0 and suffix_ext in _WHY_BLOCK_EXTS and lines \
+            and _WHY_CHARSET_RE.match(lines[0]):
+        idx = 1
     elif idx < len(lines):
         first = lines[idx].lstrip()
         if first.startswith(("<?xml", "<?php")) \
